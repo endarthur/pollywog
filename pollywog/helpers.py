@@ -239,6 +239,56 @@ def Scale(variable, factor, name=None, comment=None):
     )
 
 
+def NumberFromThresholds(
+    variable, thresholds, values, name=None, comment=None, ignore_functions=True
+):
+    """
+    Create a conditional block or a Number that assigns numeric values based on thresholds.
+
+    Args:
+        variable (str): Variable to evaluate, with or without brackets.
+        thresholds (list of float): Threshold values in ascending order.
+        values (list of float or str): Numeric values for each range. Must have exactly one more element than thresholds.
+        name (str, optional): Name for the output variable. If provided, returns a Number; if None, returns the If block.
+        comment (str, optional): Optional comment for the calculation. Used only if name is provided.
+        ignore_functions (bool): If True, strings that appear to be function
+            calls (e.g., "max([Au], [Ag])") are not wrapped in brackets. Defaults to True.
+
+    Returns:
+        Number or If: If name is provided, returns a pollywog Number. If name is None, returns the If block.
+
+    Raises:
+        ValueError: If len(values) != len(thresholds) + 1.
+
+    Example:
+        >>> from pollywog.helpers import NumberFromThresholds
+        >>> NumberFromThresholds("Au", [0.5, 1.0], [0, 0.5, 1.0], name="Au_score")
+    """
+    if len(values) != len(thresholds) + 1:
+        raise ValueError("values must have one more element than thresholds")
+    base_variable = variable
+    variable = ensure_brackets(variable, ignore_functions=ignore_functions)
+    rows = []
+    prev = None
+    for i, threshold in enumerate(thresholds):
+        if prev is None:
+            cond = f"{variable} <= {threshold}"
+        else:
+            cond = f"({variable} > {prev}) and ({variable} <= {threshold})"
+        rows.append(([cond], [str(values[i])]))
+        prev = threshold
+    otherwise = [str(values[-1])]
+    if_block = If([IfRow(cond, val) for cond, val in rows], otherwise=otherwise)
+    if name is None:
+        return if_block
+    return Number(
+        name,
+        [if_block],
+        comment_equation=comment
+        or f"Assign values to {base_variable} by thresholds {thresholds}",
+    )
+
+
 def CategoryFromThresholds(
     variable, thresholds, categories, name=None, comment=None, ignore_functions=True
 ):

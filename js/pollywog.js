@@ -855,6 +855,39 @@
     );
   }
 
+  function NumberFromThresholds(variable, thresholds, values, opts) {
+    opts = opts || {};
+    if (values.length !== thresholds.length + 1)
+      throw new Error("values must have one more element than thresholds");
+    var ignoreFunctions =
+      opts.ignoreFunctions !== undefined ? opts.ignoreFunctions : true;
+    var baseVariable = variable;
+    var v = ensureBrackets(variable, ignoreFunctions);
+    var rows = [];
+    var prev = null;
+    for (var i = 0; i < thresholds.length; i++) {
+      var cond;
+      if (prev === null) {
+        cond = v + " <= " + thresholds[i];
+      } else {
+        cond =
+          "(" + v + " > " + prev + ") and (" + v + " <= " + thresholds[i] + ")";
+      }
+      rows.push(new IfRow([cond], [String(values[i])]));
+      prev = thresholds[i];
+    }
+    var otherwise = [String(values[values.length - 1])];
+    var ifBlock = new If(rows, otherwise);
+    if (opts.name == null) return ifBlock;
+    return new NumberCalc(
+      opts.name,
+      [ifBlock],
+      "",
+      opts.comment ||
+        "Assign values to " + baseVariable + " by thresholds " + JSON.stringify(thresholds)
+    );
+  }
+
   function CategoryFromThresholds(variable, thresholds, categories, opts) {
     opts = opts || {};
     if (categories.length !== thresholds.length + 1)
@@ -924,6 +957,7 @@
     WeightedAverage: WeightedAverage,
     Normalize: Normalize,
     Scale: Scale,
+    NumberFromThresholds: NumberFromThresholds,
     CategoryFromThresholds: CategoryFromThresholds,
 
     // Utilities
