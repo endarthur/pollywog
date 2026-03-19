@@ -19,7 +19,10 @@ All helper functions are available from the ``pollywog.helpers`` module:
 
 .. code-block:: python
 
-    from pollywog.helpers import Sum, Product, Average, WeightedAverage, Scale, Normalize, CategoryFromThresholds
+    from pollywog.helpers import (
+        Sum, Product, Average, WeightedSum, WeightedAverage,
+        Scale, Normalize, NumberFromThresholds, CategoryFromThresholds
+    )
 
 How Helpers Work: Two Modes
 ----------------------------
@@ -186,6 +189,38 @@ Calculate a weighted average of variables. Essential for domain proportion calcu
 
 **Important:** Weights are automatically summed in the denominator, so they don't need to sum to 1.
 
+WeightedSum
+~~~~~~~~~~~
+
+Calculate a weighted sum of variables (without dividing by the sum of weights).
+
+.. code-block:: python
+
+    from pollywog.helpers import WeightedSum
+
+    # Weighted contribution from multiple metals
+    metal_value = WeightedSum(
+        variables=["Au_composite", "Ag_composite"],
+        weights=[1800, 22],
+        name="metal_value_per_tonne"
+    )
+    # Generates: ([Au_composite] * 1800 + [Ag_composite] * 22)
+
+    # Without name: Returns expression string
+    ws_expr = WeightedSum(["Au", "Ag"], [0.7, 0.3])
+    # Returns: "([Au] * 0.7 + [Ag] * 0.3)"
+
+**Parameters:**
+
+- ``variables``: List of variable names to sum
+- ``weights``: List of weights (can be variable names or numeric constants)
+- ``name`` (optional): Name for output variable. If None, returns expression string
+- ``comment`` (optional): Custom comment for the calculation
+
+**Returns:** ``Number`` object when name is provided, or expression string when name is None
+
+**Note:** Unlike ``WeightedAverage``, this does not divide by the sum of weights. Use this when you want the raw weighted total (e.g., revenue calculations).
+
 Scale
 ~~~~~
 
@@ -289,6 +324,57 @@ Create categorical classifications based on numeric thresholds. Perfect for grad
 - Number of categories must be one more than number of thresholds
 - Categories below or equal to first threshold get first label
 - Categories above last threshold get last label
+
+NumberFromThresholds
+~~~~~~~~~~~~~~~~~~~~
+
+Create numeric value assignments based on thresholds. The numeric counterpart to ``CategoryFromThresholds`` — assigns numbers instead of category labels.
+
+.. code-block:: python
+
+    from pollywog.helpers import NumberFromThresholds
+
+    # Assign numeric scores based on grade ranges
+    grade_score = NumberFromThresholds(
+        variable="Au",
+        thresholds=[0.5, 1.0, 2.0],
+        values=[0, 1, 2, 3],
+        name="Au_score"
+    )
+    # Creates an If statement:
+    # If Au <= 0.5: 0
+    # Else if Au <= 1.0: 1
+    # Else if Au <= 2.0: 2
+    # Else: 3
+
+    # Recovery factors by grade range
+    recovery = NumberFromThresholds(
+        variable="Au",
+        thresholds=[0.5, 2.0, 5.0],
+        values=[0.75, 0.82, 0.88, 0.92],
+        name="Au_recovery",
+        comment="Grade-dependent recovery factor"
+    )
+
+    # Without name: Returns If block for composition
+    score_if = NumberFromThresholds("RQD", [25, 50, 75], [1, 2, 3, 4])
+    # Returns an If object for use in more complex expressions
+
+**Parameters:**
+
+- ``variable``: Variable to threshold
+- ``thresholds``: List of threshold values (must be sorted in ascending order)
+- ``values``: List of numeric values (length must be ``len(thresholds) + 1``)
+- ``name`` (optional): Name for output variable. If None, returns the If block
+- ``comment`` (optional): Custom comment for the calculation
+
+**Returns:** ``Number`` object when name is provided, or ``If`` block when name is None
+
+**Important:**
+- Thresholds must be in ascending order
+- Number of values must be one more than number of thresholds
+- Values below or equal to first threshold get first value
+- Values above last threshold get last value
 
 Using Helpers in Workflows
 ---------------------------
@@ -618,11 +704,15 @@ Quick reference table:
 +------------------------+------------------+------------------------------------------+
 | Average                | Number           | Arithmetic mean                          |
 +------------------------+------------------+------------------------------------------+
+| WeightedSum            | Number           | Weighted total (revenue, scoring)        |
++------------------------+------------------+------------------------------------------+
 | WeightedAverage        | Number           | Weighted mean (domain proportions)       |
 +------------------------+------------------+------------------------------------------+
 | Scale                  | Number           | Multiply by factor (dilution, recovery)  |
 +------------------------+------------------+------------------------------------------+
 | Normalize              | Number           | Scale to [0, 1] range                    |
++------------------------+------------------+------------------------------------------+
+| NumberFromThresholds   | Number           | Assign numeric values by thresholds      |
 +------------------------+------------------+------------------------------------------+
 | CategoryFromThresholds | Category         | Classify by numeric thresholds           |
 +------------------------+------------------+------------------------------------------+

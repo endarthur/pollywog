@@ -1,7 +1,17 @@
 from .core import CalcSet, Category, Filter, If, IfRow, Number, Variable
 from .decomp import decompile, decompile_to_string
 from .display import display_calcset, display_item, set_theme
-from .helpers import Average, Normalize, Product, Sum, WeightedAverage
+from .helpers import (
+    Average,
+    CategoryFromThresholds,
+    Normalize,
+    NumberFromThresholds,
+    Product,
+    Scale,
+    Sum,
+    WeightedAverage,
+    WeightedSum,
+)
 
 # Version is managed in pyproject.toml and read dynamically
 try:
@@ -30,7 +40,11 @@ __all__ = [
     "Average",
     "Product",
     "Normalize",
+    "Scale",
     "WeightedAverage",
+    "WeightedSum",
+    "CategoryFromThresholds",
+    "NumberFromThresholds",
     # Display functions
     "display_calcset",
     "display_item",
